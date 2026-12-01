@@ -12,6 +12,8 @@ export const PERMISSIONS = [
   "prevention.read", "prevention.work", "prevention.supervise", "prevention.manage",
   // The Care and Wellness add-on (Care and Wellness Step A, 23 Nov 2026), enforced by CaseManagement together with case access.
   "wellness.read", "wellness.work", "wellness.supervise", "wellness.manage",
+  // The AI assistant add-on (AI Assistant Step A, 1 Dec 2026): who sees the chat panel while the agency has the module.
+  "ai.use",
 ] as const;
 export type Permission = typeof PERMISSIONS[number];
 export const INCIDENT_PERMISSIONS: readonly Permission[] = ["incidents.create", "incidents.read", "incidents.update"];
@@ -24,7 +26,7 @@ const IMPLIED: Partial<Record<Permission, Permission[]>> = { "wellness.supervise
  * assign them may also hand these out without holding them; otherwise nobody could ever grant the first one. Access to a case is
  * still decided case by case in CaseManagement.
  */
-export const needsHolding = (permission: Permission) => !PREVENTION_PERMISSIONS.includes(permission) && !WELLNESS_PERMISSIONS.includes(permission);
+export const needsHolding = (permission: Permission) => !PREVENTION_PERMISSIONS.includes(permission) && !WELLNESS_PERMISSIONS.includes(permission) && permission !== "ai.use";
 export const RoleSchema = z.object({
   id: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),
   name: z.string().trim().min(1).max(80),
@@ -35,9 +37,10 @@ export const RoleSchema = z.object({
 export type Role = z.infer<typeof RoleSchema>;
 export const BUILTIN_ROLES: readonly Role[] = [
   // Care and Wellness (23 Nov 2026): the built-in Administrator manages its settings only; seeing children's records needs a custom role.
-  { id: "admin", name: "Administrator", permissions: [...PERMISSIONS.filter(needsHolding), "wellness.manage"], enabled: true },
+  // AI assistant (1 Dec 2026): Administrators and Field workers use it by default; it shows only while the agency has the module.
+  { id: "admin", name: "Administrator", permissions: [...PERMISSIONS.filter(needsHolding), "wellness.manage", "ai.use"], enabled: true },
   // Field workers record, open and edit incidents by default; custom roles get them only when switched on.
-  { id: "field_worker", name: "Field worker", permissions: [...INCIDENT_PERMISSIONS], enabled: true },
+  { id: "field_worker", name: "Field worker", permissions: [...INCIDENT_PERMISSIONS, "ai.use"], enabled: true },
   // View only (9 Oct 2026): reads incidents, cases and assessments in CaseManagement; changes nothing.
   { id: "view_only", name: "View only", permissions: ["incidents.read"], enabled: true },
 ];
