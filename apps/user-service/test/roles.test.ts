@@ -33,12 +33,20 @@ test("custom role grants access without the admin role", async () => {
 });
 test("disabled and unknown roles grant no permissions", () => {
   expect(effectivePermissions(["limited", "unknown"], { ...catalog, roles: catalog.roles.map(role => ({ ...role, enabled: false })) })).toEqual([]);
-  expect(effectivePermissions(["admin"], catalog)).toEqual([...PERMISSIONS.filter(permission => !permission.startsWith("prevention.") && !permission.startsWith("wellness.")), "wellness.manage"]);
+  expect(effectivePermissions(["admin"], catalog)).toEqual([...PERMISSIONS.filter(permission => !permission.startsWith("prevention.") && !permission.startsWith("wellness.") && permission !== "ai.use"),
+    "wellness.manage", "ai.use"]);
 });
 test("admins and field workers hold every incident permission by default", () => {
   expect(INCIDENT_PERMISSIONS).toEqual(["incidents.create", "incidents.read", "incidents.update"]);
   expect(effectivePermissions(["admin"], catalog)).toEqual(expect.arrayContaining([...INCIDENT_PERMISSIONS]));
-  expect(effectivePermissions(["field_worker"], catalog)).toEqual([...INCIDENT_PERMISSIONS]);
+  expect(effectivePermissions(["field_worker"], catalog)).toEqual([...INCIDENT_PERMISSIONS, "ai.use"]);
+});
+test("AI assistant: Administrators and Field workers use it by default; a custom role gets it when switched on, even by someone without it", async () => {
+  expect(effectivePermissions(["admin"], catalog)).toContain("ai.use");
+  expect(effectivePermissions(["field_worker"], catalog)).toContain("ai.use");
+  expect(effectivePermissions(["view_only"], catalog)).not.toContain("ai.use");
+  const role = { id: "ai_reader", name: "Uses the AI assistant", enabled: true, permissions: ["ai.use"] };
+  expect((await app.inject({ method: "POST", url: "/v1/roles", headers, payload: { version: 3, role } })).statusCode).toBe(201);
 });
 test("the built-in View only role reads incidents and changes nothing", async () => {
   expect(effectivePermissions(["view_only"], catalog)).toEqual(["incidents.read"]);
@@ -55,7 +63,7 @@ test("a custom role gets an incident permission only when it is switched on", ()
 test("the role catalog lists the incident permissions", async () => {
   const result = await app.inject({ method: "GET", url: "/v1/roles", headers });
   expect(result.json().permissions).toEqual(expect.arrayContaining([...INCIDENT_PERMISSIONS]));
-  expect(result.json().roles.find((role: { id: string }) => role.id === "field_worker").permissions).toEqual([...INCIDENT_PERMISSIONS]);
+  expect(result.json().roles.find((role: { id: string }) => role.id === "field_worker").permissions).toEqual([...INCIDENT_PERMISSIONS, "ai.use"]);
 });
 test("a role editor can switch on only the incident permissions they hold", async () => {
   const role = { id: "intake", name: "Intake", enabled: true, permissions: ["incidents.create"] };
