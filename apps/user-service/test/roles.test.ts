@@ -5,7 +5,7 @@ import { TenantRegistry } from "../src/services/tenantRegistry";
 import { ProfileStore, UserProfile } from "../src/services/profileStore";
 import { CognitoIdp } from "../src/services/cognitoIdp";
 import { JwtValidator } from "../src/services/jwtValidator";
-import { RoleStore, PERMISSIONS, INCIDENT_PERMISSIONS, RoleCatalog, effectivePermissions, Permission } from "../src/services/roleStore";
+import { RoleStore, PERMISSIONS, INCIDENT_PERMISSIONS, PLACEMENT_PERMISSIONS, RoleCatalog, effectivePermissions, Permission } from "../src/services/roleStore";
 
 const env: Env = { PORT: "3000", AWS_REGION: "us-east-1", TENANT_TABLE_NAME: "tenants", PROFILE_TABLE_NAME: "profiles", DEFAULT_USER_POOL_ID: "pool", DEFAULT_USER_POOL_ISSUER: "https://issuer.example", DEFAULT_APP_CLIENT_ID: "client", LOG_LEVEL: "silent", INVITE_TABLE_NAME: "invites", INVITE_JWT_SECRET: "test-only-secret-not-for-deployment", SES_FROM_EMAIL: "test@example.com" };
 const headers = { host: "alpha.api.evanyaconsulting.com", origin: "https://app.example.com", authorization: "Bearer token" };
@@ -39,7 +39,13 @@ test("disabled and unknown roles grant no permissions", () => {
 test("admins and field workers hold every incident permission by default", () => {
   expect(INCIDENT_PERMISSIONS).toEqual(["incidents.create", "incidents.read", "incidents.update"]);
   expect(effectivePermissions(["admin"], catalog)).toEqual(expect.arrayContaining([...INCIDENT_PERMISSIONS]));
-  expect(effectivePermissions(["field_worker"], catalog)).toEqual([...INCIDENT_PERMISSIONS, "ai.use"]);
+  expect(effectivePermissions(["field_worker"], catalog)).toEqual([...INCIDENT_PERMISSIONS, "ai.use", "placements.request"]);
+});
+test("placements: Administrators hold all three, Field workers request, View only none; a custom role holds what is switched on", () => {
+  expect(PLACEMENT_PERMISSIONS).toEqual(["placements.request", "placements.approve", "placements.find"]);
+  expect(effectivePermissions(["admin"], catalog)).toEqual(expect.arrayContaining([...PLACEMENT_PERMISSIONS]));
+  expect(effectivePermissions(["field_worker"], catalog)).not.toContain("placements.approve");
+  expect(effectivePermissions(["view_only"], catalog)).toEqual(["incidents.read"]);
 });
 test("AI assistant: Administrators and Field workers use it by default; a custom role gets it when switched on, even by someone without it", async () => {
   expect(effectivePermissions(["admin"], catalog)).toContain("ai.use");
@@ -63,7 +69,7 @@ test("a custom role gets an incident permission only when it is switched on", ()
 test("the role catalog lists the incident permissions", async () => {
   const result = await app.inject({ method: "GET", url: "/v1/roles", headers });
   expect(result.json().permissions).toEqual(expect.arrayContaining([...INCIDENT_PERMISSIONS]));
-  expect(result.json().roles.find((role: { id: string }) => role.id === "field_worker").permissions).toEqual([...INCIDENT_PERMISSIONS, "ai.use"]);
+  expect(result.json().roles.find((role: { id: string }) => role.id === "field_worker").permissions).toEqual([...INCIDENT_PERMISSIONS, "ai.use", "placements.request"]);
 });
 test("a role editor can switch on only the incident permissions they hold", async () => {
   const role = { id: "intake", name: "Intake", enabled: true, permissions: ["incidents.create"] };
@@ -116,7 +122,8 @@ test.each([{ displayName: "Changed" }, { status: "DISABLED" }, { roles: ["admin"
   expect(ProfileStore.prototype.update).not.toHaveBeenCalled();
 });
 test("allows role-only assignment without edit-details permission", async () => {
-  catalog.roles[0].permissions.push(...INCIDENT_PERMISSIONS);
+  // Placements (5 Dec 2026): Field workers request placements, so assigning the role needs that too.
+  catalog.roles[0].permissions.push(...INCIDENT_PERMISSIONS, "placements.request");
   const result = await app.inject({ method: "PATCH", url: "/v1/users/target", headers, payload: { version: 1, roles: ["field_worker"] } });
   expect(result.statusCode).toBe(200);
 });
