@@ -14,11 +14,14 @@ export const PERMISSIONS = [
   "wellness.read", "wellness.work", "wellness.supervise", "wellness.manage",
   // The AI assistant add-on (AI Assistant Step A, 1 Dec 2026): who sees the chat panel while the agency has the module.
   "ai.use",
+  // Placements Step A (5 Dec 2026), enforced by CaseManagement: caseworkers request, supervisors approve, resource workers find homes (optional).
+  "placements.request", "placements.approve", "placements.find",
 ] as const;
 export type Permission = typeof PERMISSIONS[number];
 export const INCIDENT_PERMISSIONS: readonly Permission[] = ["incidents.create", "incidents.read", "incidents.update"];
 export const PREVENTION_PERMISSIONS: readonly Permission[] = ["prevention.read", "prevention.work", "prevention.supervise", "prevention.manage"];
 export const WELLNESS_PERMISSIONS: readonly Permission[] = ["wellness.read", "wellness.work", "wellness.supervise", "wellness.manage"];
+export const PLACEMENT_PERMISSIONS: readonly Permission[] = ["placements.request", "placements.approve", "placements.find"];
 /** Care and Wellness permissions include the ones below them: Supervise gives Work and View, Work gives View. Manage stands alone. */
 const IMPLIED: Partial<Record<Permission, Permission[]>> = { "wellness.supervise": ["wellness.work", "wellness.read"], "wellness.work": ["wellness.read"] };
 /**
@@ -40,7 +43,8 @@ export const BUILTIN_ROLES: readonly Role[] = [
   // AI assistant (1 Dec 2026): Administrators and Field workers use it by default; it shows only while the agency has the module.
   { id: "admin", name: "Administrator", permissions: [...PERMISSIONS.filter(needsHolding), "wellness.manage", "ai.use"], enabled: true },
   // Field workers record, open and edit incidents by default; custom roles get them only when switched on.
-  { id: "field_worker", name: "Field worker", permissions: [...INCIDENT_PERMISSIONS, "ai.use"], enabled: true },
+  // Placements (5 Dec 2026): Field workers request placements; Administrators hold all three (approve and find too).
+  { id: "field_worker", name: "Field worker", permissions: [...INCIDENT_PERMISSIONS, "ai.use", "placements.request"], enabled: true },
   // View only (9 Oct 2026): reads incidents, cases and assessments in CaseManagement; changes nothing.
   { id: "view_only", name: "View only", permissions: ["incidents.read"], enabled: true },
 ];
