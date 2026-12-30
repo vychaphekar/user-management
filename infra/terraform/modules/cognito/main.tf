@@ -63,7 +63,12 @@ resource "aws_cognito_user_pool" "this" {
     content { enabled = true }
   }
   # One pool holds every agency's accounts, which can't be restored from a backup: a plan that would delete it must fail (30 Dec 2026).
-  deletion_protection      = "ACTIVE"
+  deletion_protection = "ACTIVE"
+
+  # A plan that would delete or replace the pool stops before anything is applied (30 Dec 2026).
+  lifecycle {
+    prevent_destroy = true
+  }
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
 
