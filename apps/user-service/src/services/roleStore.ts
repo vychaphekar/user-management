@@ -16,6 +16,9 @@ export const PERMISSIONS = [
   "ai.use",
   // Placements Step A (5 Dec 2026), enforced by CaseManagement: caseworkers request, supervisors approve, resource workers find homes (optional).
   "placements.request", "placements.approve", "placements.find",
+  // Access log (D02, owner 30 Dec 2026), enforced by CaseManagement: reading who opened which protection record. Administrators hold it;
+  // an agency can give it to another role, for example the Nation's privacy or governance person.
+  "accesslog.read",
 ] as const;
 export type Permission = typeof PERMISSIONS[number];
 export const INCIDENT_PERMISSIONS: readonly Permission[] = ["incidents.create", "incidents.read", "incidents.update"];

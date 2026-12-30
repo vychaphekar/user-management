@@ -47,6 +47,11 @@ test("placements: Administrators hold all three, Field workers request, View onl
   expect(effectivePermissions(["field_worker"], catalog)).not.toContain("placements.approve");
   expect(effectivePermissions(["view_only"], catalog)).toEqual(["incidents.read"]);
 });
+test("access log: Administrators read it, Field workers and View only don't", () => {
+  expect(effectivePermissions(["admin"], catalog)).toContain("accesslog.read");
+  expect(effectivePermissions(["field_worker"], catalog)).not.toContain("accesslog.read");
+  expect(effectivePermissions(["view_only"], catalog)).not.toContain("accesslog.read");
+});
 test("AI assistant: Administrators and Field workers use it by default; a custom role gets it when switched on, even by someone without it", async () => {
   expect(effectivePermissions(["admin"], catalog)).toContain("ai.use");
   expect(effectivePermissions(["field_worker"], catalog)).toContain("ai.use");
