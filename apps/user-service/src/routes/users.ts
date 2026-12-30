@@ -18,6 +18,7 @@ export const usersRoutes: FastifyPluginAsync<{ env: Env }> = async (app, opts) =
   app.post("/:userId/enable", permitted("users.disable"), (req, reply) => h.enable(req, reply));
   app.post("/:userId/disable", permitted("users.disable"), (req, reply) => h.disable(req, reply));
   app.post("/:userId/reset-password", permitted("users.reset_password"), (req, reply) => h.resetPassword(req, reply));
+  app.post("/:userId/reset-two-step", permitted("users.reset_password"), (req, reply) => h.resetTwoStep(req, reply));
 
   app.post("/:userId/invitation/resend", permitted("users.invite"), (req, reply) => h.resend(req, reply));
   app.post("/invite", permitted("users.invite"), async (req, reply) => h.invite(req, reply));

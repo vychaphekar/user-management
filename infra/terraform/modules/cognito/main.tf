@@ -56,7 +56,19 @@ resource "aws_lambda_function" "pre_token_generation" {
 resource "aws_cognito_user_pool" "this" {
   name = "${var.name}-shared-pool"
 
-  mfa_configuration        = var.mfa_configuration
+  mfa_configuration = var.mfa_configuration
+  # Two-step sign-in by authenticator app only (30 Dec 2026). No text or email codes.
+  dynamic "software_token_mfa_configuration" {
+    for_each = var.mfa_configuration == "OFF" ? [] : [1]
+    content { enabled = true }
+  }
+  # One pool holds every agency's accounts, which can't be restored from a backup: a plan that would delete it must fail (30 Dec 2026).
+  deletion_protection = "ACTIVE"
+
+  # A plan that would delete or replace the pool stops before anything is applied (30 Dec 2026).
+  lifecycle {
+    prevent_destroy = true
+  }
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
 
