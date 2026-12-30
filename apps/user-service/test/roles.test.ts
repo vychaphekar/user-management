@@ -109,6 +109,7 @@ test.each([
   ["POST", "/v1/users/invite", { email: "new@example.com", displayName: "New", roles: ["field_worker"] }],
   ["DELETE", "/v1/users/target", { version: 1 }],
   ["POST", "/v1/users/target/reset-password", { version: 1 }],
+  ["POST", "/v1/users/target/reset-two-step", { version: 1 }],
   ["POST", "/v1/users/target/disable", { version: 1 }],
   ["POST", "/v1/users/target/enable", { version: 1 }],
   ["POST", "/v1/users/target/invitation/resend", { version: 1 }],

@@ -9,6 +9,8 @@ import {
   ListUsersCommand,
   AdminResetUserPasswordCommand,
   AdminSetUserPasswordCommand,
+  AdminSetUserMFAPreferenceCommand,
+  AdminUserGlobalSignOutCommand,
   SignUpCommand,
   ConfirmSignUpCommand,
   ResendConfirmationCodeCommand,
@@ -97,6 +99,16 @@ export class CognitoIdp {
 
   disableUser(userPoolId: string, username: string) {
     return this.client.send(new AdminDisableUserCommand({ UserPoolId: userPoolId, Username: username }));
+  }
+
+  /** Two-step sign-in reset (30 Dec 2026): turns the user's authenticator off so they set it up again at next sign-in. */
+  adminResetTotp(userPoolId: string, username: string) {
+    return this.client.send(new AdminSetUserMFAPreferenceCommand({ UserPoolId: userPoolId, Username: username, SoftwareTokenMfaSettings: { Enabled: false, PreferredMfa: false } }));
+  }
+
+  /** Ends every session the user has, so a lost phone or stolen session stops working. */
+  adminSignOutEverywhere(userPoolId: string, username: string) {
+    return this.client.send(new AdminUserGlobalSignOutCommand({ UserPoolId: userPoolId, Username: username }));
   }
 
   resetPassword(userPoolId: string, username: string) {

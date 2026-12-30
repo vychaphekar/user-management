@@ -22,8 +22,9 @@ module "cognito" {
   name       = var.name
   aws_region = var.aws_region
 
-  domain_prefix     = "${var.name}-shared"
-  mfa_configuration = "OFF"
+  domain_prefix = "${var.name}-shared"
+  # Two-step sign-in (30 Dec 2026): OPTIONAL lets everyone set up an authenticator. Switch to "ON" only once every user has one.
+  mfa_configuration = "OPTIONAL"
 
   create_custom_tenant_attribute = true
   user_profiles_table_name       = module.dynamodb.profile_table_name

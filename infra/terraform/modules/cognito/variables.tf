@@ -13,7 +13,11 @@ variable "domain_prefix" {
 
 variable "mfa_configuration" {
   type    = string
-  default = "ON"
+  default = "OPTIONAL"
+  validation {
+    condition     = contains(["OFF", "OPTIONAL", "ON"], var.mfa_configuration)
+    error_message = "mfa_configuration must be OFF, OPTIONAL or ON."
+  }
 }
 
 variable "create_custom_tenant_attribute" {

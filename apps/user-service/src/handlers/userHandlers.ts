@@ -50,7 +50,14 @@ export function userHandlers(env: Env) {
       return reply.send({ items: out.items.map(publicProfile), nextCursor: out.nextCursor });
     },
     async get(req: FastifyRequest, reply: FastifyReply) {
-      const profile = await get(req); return reply.send({ user: publicProfile(profile), history: await storeFor(req).history(req.tenant.tenantId, profile.userId) });
+      const profile = await get(req);
+      // Two-step sign-in status (30 Dec 2026): null when the identity service can't say, so the page shows "Unknown" rather than a guess.
+      let twoStepEnabled: boolean | null = null;
+      if (profile.status !== "DELETED") {
+        try { twoStepEnabled = (await idp.getUser(req.tenant.cognitoUserPoolId, profile.email)).UserMFASettingList?.includes("SOFTWARE_TOKEN_MFA") ?? false; }
+        catch { twoStepEnabled = null; }
+      }
+      return reply.send({ user: { ...publicProfile(profile), twoStepEnabled }, history: await storeFor(req).history(req.tenant.tenantId, profile.userId) });
     },
     async invite(req: FastifyRequest, reply: FastifyReply) {
       const body = Invite.parse(req.body);
@@ -99,6 +106,17 @@ export function userHandlers(env: Env) {
       await idp.resetPassword(req.tenant.cognitoUserPoolId, profile.email);
       await storeFor(req).update(req.tenant.tenantId, profile.userId, {}, profile.version, actor(req), "PASSWORD_RESET_REQUESTED");
       return reply.send({ ok: true });
+    },
+    // Reset two-step sign-in (30 Dec 2026), for a lost or replaced phone. Same permission as Reset password. The user is signed out
+    // everywhere and sets up a new authenticator at next sign-in. Nobody resets their own: a stolen session must not remove it.
+    async resetTwoStep(req: FastifyRequest, reply: FastifyReply) {
+      const body = Version.parse(req.body); const profile = await get(req);
+      if (profile.userId === actor(req)) throw req.server.httpErrors.forbidden("Ask another administrator to reset your two-step sign-in");
+      if (profile.status !== "ACTIVE" || profile.version !== body.version) throw req.server.httpErrors.conflict("Refresh and select an active user");
+      await idp.adminResetTotp(req.tenant.cognitoUserPoolId, profile.email);
+      await idp.adminSignOutEverywhere(req.tenant.cognitoUserPoolId, profile.email);
+      const updated = await storeFor(req).update(req.tenant.tenantId, profile.userId, {}, profile.version, actor(req), "TWO_STEP_RESET");
+      return reply.send({ ok: true, user: { ...publicProfile(updated), twoStepEnabled: false } });
     },
     async enable(req: FastifyRequest, reply: FastifyReply) { req.body = { ...Version.parse(req.body), status: "ACTIVE" }; return handlers.update(req, reply); },
     async disable(req: FastifyRequest, reply: FastifyReply) { req.body = { ...Version.parse(req.body), status: "DISABLED" }; return handlers.update(req, reply); }
