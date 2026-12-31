@@ -43,6 +43,8 @@ export function authHandlers(env: Env) {
     const profile = sub ? await new ProfileStore(env.AWS_REGION, req.tenant.profileTableName).get(req.tenant.tenantId, sub) : null;
     if (!profile || profile.tenantId !== req.tenant.tenantId || profile.status !== "ACTIVE") throw req.server.httpErrors.forbidden("Account is not active in this organization");
     setSession(reply, result);
+    // Access review (31 Dec 2026): the last sign-in is shown to admins. A failure here never blocks signing in.
+    await new ProfileStore(env.AWS_REGION, req.tenant.profileTableName).stampSignIn(req.tenant.tenantId, profile.userId).catch(() => undefined);
     const catalog = await new RoleStore(env.AWS_REGION, req.tenant.profileTableName).get(req.tenant.tenantId);
     return reply.send({ status: "AUTHENTICATED", user: { ...publicProfile(profile), permissions: effectivePermissions(profile.roles, catalog) } });
   }
@@ -146,5 +148,5 @@ export function authHandlers(env: Env) {
   };
 }
 export function publicProfile(profile: import("../services/profileStore").UserProfile) {
-  return { userId: profile.userId, email: profile.email, displayName: profile.displayName || "", roles: profile.roles, status: profile.status, tenantId: profile.tenantId, createdAt: profile.createdAt, updatedAt: profile.updatedAt, version: profile.version };
+  return { userId: profile.userId, email: profile.email, displayName: profile.displayName || "", roles: profile.roles, status: profile.status, tenantId: profile.tenantId, createdAt: profile.createdAt, updatedAt: profile.updatedAt, version: profile.version, lastSignInAt: profile.lastSignInAt ?? null };
 }

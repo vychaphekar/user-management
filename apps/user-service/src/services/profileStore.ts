@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { z } from "zod";
-export const ProfileSchema = z.object({ pk: z.string(), sk: z.string(), tenantId: z.string(), userId: z.string(), email: z.string().email(), status: z.enum(["INVITED", "ACTIVE", "DISABLED", "DELETED"]), roles: z.array(z.string()), displayName: z.string().optional(), createdAt: z.string(), updatedAt: z.string(), version: z.number().int(), inviteId: z.string().optional(), inviteExpiresAt: z.number().optional() });
+export const ProfileSchema = z.object({ pk: z.string(), sk: z.string(), tenantId: z.string(), userId: z.string(), email: z.string().email(), status: z.enum(["INVITED", "ACTIVE", "DISABLED", "DELETED"]), roles: z.array(z.string()), displayName: z.string().optional(), createdAt: z.string(), updatedAt: z.string(), version: z.number().int(), inviteId: z.string().optional(), inviteExpiresAt: z.number().optional(), lastSignInAt: z.string().optional() });
 export type UserProfile = z.infer<typeof ProfileSchema>;
 export type ProfilePatch = Partial<Pick<UserProfile, "roles" | "displayName" | "status" | "inviteId" | "inviteExpiresAt">>;
 export class ProfileStore {
@@ -50,6 +50,17 @@ export class ProfileStore {
     const result = await this.get(tenantId, userId);
     if (!result) throw new Error("Updated profile unavailable");
     return result;
+  }
+  /** Access review (31 Dec 2026): when the user last signed in. Not an edit of the profile, so no version or audit line. */
+  async stampSignIn(tenantId: string, userId: string, at = new Date().toISOString()) {
+    await this.ddb.send(new UpdateCommand({ TableName: this.tableName, Key: { pk: this.pk(tenantId), sk: this.sk(userId) }, UpdateExpression: "SET lastSignInAt = :at",
+      ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":at": at } }));
+  }
+  /** Every user of the agency (all pages), deleted ones left out. */
+  async listAll(tenantId: string) {
+    const items: UserProfile[] = []; let cursor: string | undefined;
+    do { const page = await this.list(tenantId, 100, cursor); items.push(...page.items); cursor = page.nextCursor ?? undefined; } while (cursor);
+    return items;
   }
   async activateInvited(tenantId: string, userId: string, inviteId: string, expectedVersion: number) {
     // Optimistic concurrency prevents a replaced/revoked invitation from activating the profile.
