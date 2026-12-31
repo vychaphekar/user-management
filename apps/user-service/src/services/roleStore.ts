@@ -19,6 +19,9 @@ export const PERMISSIONS = [
   // Access log (D02, owner 30 Dec 2026), enforced by CaseManagement: reading who opened which protection record. Administrators hold it;
   // an agency can give it to another role, for example the Nation's privacy or governance person.
   "accesslog.read",
+  // Information shared (owner, 31 Dec 2026), enforced by CaseManagement: approving a request to share information from a protection record,
+  // and reviewing urgent shares. Administrators hold it; an agency gives it to supervisors through a custom role.
+  "sharing.approve",
 ] as const;
 export type Permission = typeof PERMISSIONS[number];
 export const INCIDENT_PERMISSIONS: readonly Permission[] = ["incidents.create", "incidents.read", "incidents.update"];
