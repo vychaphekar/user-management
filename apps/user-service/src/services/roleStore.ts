@@ -22,6 +22,9 @@ export const PERMISSIONS = [
   // Information shared (owner, 31 Dec 2026), enforced by CaseManagement: approving a request to share information from a protection record,
   // and reviewing urgent shares. Administrators hold it; an agency gives it to supervisors through a custom role.
   "sharing.approve",
+  // Group programs (owner, 1 Jan 2027), enforced by CaseManagement: run community programs (sessions, sign-ups, rides, attendance), never
+  // cases. Administrators hold it; an agency gives it to program staff through a custom role.
+  "programs.run",
 ] as const;
 export type Permission = typeof PERMISSIONS[number];
 export const INCIDENT_PERMISSIONS: readonly Permission[] = ["incidents.create", "incidents.read", "incidents.update"];
