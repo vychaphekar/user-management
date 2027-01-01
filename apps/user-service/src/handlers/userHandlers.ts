@@ -41,7 +41,7 @@ export function userHandlers(env: Env) {
     const token = signInviteToken(env.INVITE_JWT_SECRET, { tenantId: req.tenant.tenantId, inviteId: profile.inviteId, userId: profile.userId, email: profile.email }, Math.max(1, profile.inviteExpiresAt - Math.floor(Date.now() / 1000)));
     await new InviteStore(env.AWS_REGION, env.INVITE_TABLE_NAME).createInvite({ tenantId: req.tenant.tenantId, inviteId: profile.inviteId, userId: profile.userId, email: profile.email, createdBy: actor(req), expiresAt: profile.inviteExpiresAt });
     const url = new URL("/invite", req.tenant.uiBaseUrl); url.searchParams.set("token", token);
-    try { await new EmailService(env.AWS_REGION, env.SES_FROM_EMAIL).sendInvite(profile.email, url.toString()); }
+    try { await new EmailService(env.AWS_REGION, env.SES_FROM_EMAIL).sendInvite(profile.email, url.toString(), req.tenant.displayName); }
     catch { throw req.server.httpErrors.serviceUnavailable("The account was created, but the invitation email could not be sent. Use Resend invitation on the user record."); }
   }
   const handlers = {
