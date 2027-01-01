@@ -72,6 +72,14 @@ resource "aws_cognito_user_pool" "this" {
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
 
+  # The product's name in the code emails (password reset and email check), so staff know they are genuine (to-do 16, 1 Jan 2027).
+  # Changing the text updates the pool in place. The sending address stays Cognito's own until a verified SES address is set up.
+  verification_message_template {
+    default_email_option = "CONFIRM_WITH_CODE"
+    email_subject        = "Your Chokecherry code"
+    email_message        = "Your Chokecherry code is {####}. It expires in 1 hour.\n\nIf you didn't ask for this code, you can ignore this email, and tell your agency's Chokecherry administrator."
+  }
+
   password_policy {
     minimum_length    = 10
     require_lowercase = true

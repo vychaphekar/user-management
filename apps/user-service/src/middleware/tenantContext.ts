@@ -20,6 +20,7 @@ declare module "fastify" {
       cognitoAppClientId: string;
       profileTableName: string;
       uiBaseUrl?: string;
+      displayName?: string;
     };
   }
 }
@@ -85,6 +86,7 @@ export const tenantContextPlugin: FastifyPluginAsync<{ env: Env }> = fp(
         cognitoAppClientId: appClientId,
         profileTableName,
         uiBaseUrl: t.uiBaseUrl,
+        displayName: t.displayName,
       };
     });
   }

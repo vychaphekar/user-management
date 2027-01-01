@@ -12,6 +12,8 @@ export type TenantRecord = {
   cognitoAppClientId?: string;
   profileTableName?: string;
   uiBaseUrl?: string;
+  /** The agency's name as staff know it, shown in sign-in emails (1 Jan 2027). Optional: emails leave it out when it isn't set. */
+  displayName?: string;
 };
 
 export class TenantRegistry {
